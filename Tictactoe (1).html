@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Premium Tic Tac Toe</title>
+
+<style>
+body{
+margin:0;
+font-family:Arial;
+height:100vh;
+display:flex;
+flex-direction:column;
+align-items:center;
+justify-content:center;
+transition:0.4s;
+background:linear-gradient(#7ec8e3,#5aa4c0);
+}
+
+/* SCORE */
+#score{
+font-size:28px;
+margin-bottom:15px;
+font-weight:bold;
+}
+
+/* BUTTONS */
+.controls button{
+padding:8px 14px;
+margin:4px;
+font-size:14px;
+border:none;
+border-radius:6px;
+cursor:pointer;
+}
+
+/* BOARD */
+#board{
+display:grid;
+grid-template-columns:repeat(3,110px);
+grid-template-rows:repeat(3,110px);
+gap:8px;
+}
+
+.cell{
+border:6px solid black;
+display:flex;
+align-items:center;
+justify-content:center;
+font-size:55px;
+cursor:pointer;
+transition:0.15s;
+}
+
+.cell:active{transform:scale(0.9);}
+
+/* POP */
+.pop{animation:pop .15s;}
+@keyframes pop{
+from{transform:scale(0);}
+to{transform:scale(1);}
+}
+
+/* WIN FLASH */
+.win{animation:flash .3s infinite alternate;}
+@keyframes flash{
+from{background:#ffd700;}
+to{background:#ff7f50;}
+}
+</style>
+</head>
+
+<body>
+
+<div id="score">✖ 0 • 0 ⭕</div>
+
+<div class="controls">
+<button onclick="setMode('friend')">Friend</button>
+<button onclick="setMode('ai')">AI</button>
+<button onclick="resetBoard()">Reset</button>
+</div>
+
+<div id="board"></div>
+
+<audio id="tapSound" src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_115b9c7e3f.mp3"></audio>
+<audio id="winSound" src="https://cdn.pixabay.com/download/audio/2022/03/10/audio_5c5e3c78a6.mp3"></audio>
+
+<script>
+const board=document.getElementById("board");
+
+let cells=["","","","","","","","",""];
+let turn="X";
+let mode="friend";
+let gameOver=false;
+let scoreX=0;
+let scoreO=0;
+
+const wins=[
+[0,1,2],[3,4,5],[6,7,8],
+[0,3,6],[1,4,7],[2,5,8],
+[0,4,8],[2,4,6]
+];
+
+/* CREATE BOARD */
+for(let i=0;i<9;i++){
+let div=document.createElement("div");
+div.className="cell";
+div.onclick=()=>handleMove(i);
+board.appendChild(div);
+}
+
+/* MODE CHANGE */
+function setMode(m){
+mode=m;
+resetBoard();
+}
+
+/* HANDLE MOVE */
+function handleMove(i){
+if(cells[i]!==""||gameOver)return;
+
+place(i);
+
+if(mode==="ai" && !gameOver && turn==="O"){
+setTimeout(aiMove,350);
+}
+}
+
+/* PLACE SYMBOL */
+function place(i){
+document.getElementById("tapSound").currentTime=0;
+document.getElementById("tapSound").play();
+
+cells[i]=turn;
+let el=board.children[i];
+el.innerText=turn==="X"?"✖":"⭕";
+el.classList.add("pop");
+
+checkWin();
+
+turn=turn==="X"?"O":"X";
+updateBackground();
+}
+
+/* SMART AI */
+function aiMove(){
+let best=findWinningMove("O") ||
+          findWinningMove("X") ||
+          randomMove();
+
+if(best!==null)place(best);
+}
+
+/* FIND WIN OR BLOCK */
+function findWinningMove(player){
+for(let w of wins){
+let [a,b,c]=w;
+let line=[cells[a],cells[b],cells[c]];
+if(line.filter(x=>x===player).length===2 &&
+   line.includes("")){
+   if(cells[a]==="")return a;
+   if(cells[b]==="")return b;
+   if(cells[c]==="")return c;
+}
+}
+return null;
+}
+
+/* RANDOM MOVE */
+function randomMove(){
+let empty=cells.map((v,i)=>v===""?i:null).filter(v=>v!==null);
+if(empty.length===0)return null;
+return empty[Math.floor(Math.random()*empty.length)];
+}
+
+/* CHECK WIN */
+function checkWin(){
+for(let w of wins){
+let[a,b,c]=w;
+if(cells[a]&&cells[a]===cells[b]&&cells[a]===cells[c]){
+gameOver=true;
+
+document.getElementById("winSound").play();
+
+board.children[a].classList.add("win");
+board.children[b].classList.add("win");
+board.children[c].classList.add("win");
+
+if(cells[a]==="X")scoreX++; else scoreO++;
+updateScore();
+
+setTimeout(resetBoard,1200);
+return;
+}
+}
+}
+
+/* UPDATE SCORE */
+function updateScore(){
+document.getElementById("score").innerText=
+"✖ "+scoreX+" • "+scoreO+" ⭕";
+}
+
+/* BACKGROUND CHANGE BY TURN */
+function updateBackground(){
+if(turn==="X"){
+document.body.style.background=
+"linear-gradient(#7ec8e3,#5aa4c0)";
+}else{
+document.body.style.background=
+"linear-gradient(#ff9b7a,#e07a5f)";
+}
+}
+
+/* RESET */
+function resetBoard(){
+cells=["","","","","","","","",""];
+gameOver=false;
+turn="X";
+for(let c of board.children){
+c.innerText="";
+c.classList.remove("win");
+}
+updateBackground();
+}
+</script>
+
+</body>
+</html>
